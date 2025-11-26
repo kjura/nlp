@@ -1,12 +1,11 @@
 type TermInCorpusCount = u64;
-type DocumentId = String;
-type DocumentText = String;
 
 struct Document {
-    id: DocumentId,
-    text: DocumentText
+    id: String,
+    text: String
 }
 
+// { "id_1" : "Alice has a cat", "id_2" : "Cats are great", "id_3" : "Dogs are great too", "id_4" : "I want to buy a cat"  } 
 
 impl Document {
     fn new(id: &str, text: &str) -> Self {
@@ -17,26 +16,30 @@ impl Document {
     }
 }
 
+
 struct Corpus<'doc_ref> {
     documents: Vec<&'doc_ref Document>
 }
 
-
 impl<'doc_ref> Corpus<'doc_ref> {
 
     fn new(documents: Vec<&'doc_ref Document>) -> Self {
-        Self {
-            documents
-        }
+
+        Self { documents }
     }
 
     fn get_corpus_size(&self) -> usize {
         self.documents.len()
     }
 
+    fn get_document_by_id(&self, id: &str) -> &Document {
 
-    fn tf(&self, term: &str, document: &Document) -> f64 {
-        let documents_tokens = document.text.split_whitespace().collect::<Vec<_>>();
+        self.documents.iter().find(|doc| &*doc.id == id).unwrap()
+
+    } 
+
+    fn tf(&self, term: &str, document_id: &str) -> f64 {
+        let documents_tokens = self.get_document_by_id(document_id).text.split_whitespace().collect::<Vec<_>>();
 
         if documents_tokens.len() == 0 {
             0.0
@@ -56,6 +59,8 @@ impl<'doc_ref> Corpus<'doc_ref> {
 
 
     fn calculate_term_count_in_documents(&self, term: &str) -> TermInCorpusCount {
+
+            let term = String::from(term);
             self.documents
                 .iter()
                 .map(
@@ -64,7 +69,7 @@ impl<'doc_ref> Corpus<'doc_ref> {
                         .any(|x| x == term)
                 )
                 .map(|x| x as u64)
-                .sum::<u64>()
+                .sum::<TermInCorpusCount>()
     }
 
     fn idf(&self, term: &str) -> f64{
@@ -81,7 +86,7 @@ impl<'doc_ref> Corpus<'doc_ref> {
     }
 
 
-    fn tfidf(&self, term: &str, document_id: &DocumentId) -> f64{
+    fn tfidf(&self, term: &str, document_id: &str) -> f64{
         self.tf(term, document_id) * self.idf(term)
     }
 
@@ -112,6 +117,7 @@ fn main() {
     let document_one = Document::new("id_1", "Jakub jest miły");
     let document_two = Document::new("id_2", "Nie ma tu imienia");
     let document_three = Document::new("id_3", "Jakub Doe");
+
     let corpus = Corpus::new(vec![&document_one, &document_two, &document_three]);
     let corpus_count = corpus.get_corpus_size();
     let term = "Jakub";
@@ -121,9 +127,9 @@ fn main() {
     let tfidf = corpus.tfidf(term, "id_3");
 
     println!("Corpus length: {corpus_count}");
-    println!("TF for {term}: {tf}");
-    println!("TF for {term}: {idf}");
-    println!("TF for {term}: {tfidf}");
+    println!("TF for {term} in document id_3: {tf}");
+    println!("IDF for {term}: {idf}");
+    println!("TFIDF for {term} in document id_3: {tfidf}");
 
 }
 
